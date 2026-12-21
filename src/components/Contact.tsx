@@ -83,10 +83,40 @@ export function Contact() {
           ))}
         </ul>
 
-        <footer className="mt-24 flex flex-col gap-3 border-t border-line pt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-muted sm:flex-row sm:items-center sm:justify-between">
-          <span>{profile.name} · {profile.location}</span>
-          <span>Built with Next.js, Tailwind and GSAP</span>
-          <a href="#top" className="hover:text-fg">Back to top ↑</a>
+        <footer className="mt-24">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-muted">
+              {profile.name} · {profile.location}
+            </p>
+            <nav aria-label="Profiles">
+              <ul className="flex flex-wrap gap-x-9 gap-y-3">
+                {[
+                  { label: "LinkedIn", href: profile.linkedin },
+                  { label: "GitHub", href: profile.github },
+                  { label: "Email", href: `mailto:${profile.email}` },
+                ].map((l) => (
+                  <li key={l.label}>
+                    <a
+                      href={l.href}
+                      target={l.href.startsWith("http") ? "_blank" : undefined}
+                      rel="noopener noreferrer"
+                      className="group relative inline-block py-1 text-lg font-medium text-muted transition-colors duration-300 hover:text-fg"
+                    >
+                      {l.label}
+                      <span aria-hidden className="absolute inset-x-0 bottom-0 h-px origin-right scale-x-0 bg-accent transition-transform duration-500 ease-expo group-hover:origin-left group-hover:scale-x-100" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
+          <div className="mt-8 flex flex-col gap-3 border-t border-line pt-6 font-mono text-[11px] uppercase tracking-[0.15em] text-muted sm:flex-row sm:items-center sm:justify-between">
+            <span>Built with Next.js, Tailwind and GSAP</span>
+            <a href="#top" className="group inline-flex items-center gap-2 transition-colors hover:text-fg">
+              Back to top
+              <span aria-hidden className="transition-transform duration-300 group-hover:-translate-y-0.5">↑</span>
+            </a>
+          </div>
         </footer>
       </div>
     </section>

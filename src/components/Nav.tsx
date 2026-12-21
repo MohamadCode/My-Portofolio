@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { profile } from "@/content/profile";
+import { ThemeToggle } from "./ThemeToggle";
 
 const links = [
   { id: "work", label: "Work" },
@@ -103,6 +104,7 @@ export function Nav() {
         </ul>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <a
             href={profile.github}
             target="_blank"

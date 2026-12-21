@@ -1,6 +1,6 @@
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
-import { Marquee } from "@/components/Marquee";
+import { StackDrum } from "@/components/StackDrum";
 import { Work } from "@/components/Work";
 import { CourseWork } from "@/components/CourseWork";
 import { About } from "@/components/About";
@@ -15,7 +15,7 @@ export default function Home() {
       <Nav />
       <main id="main">
         <Hero />
-        <Marquee />
+        <StackDrum />
         <Work />
         <CourseWork />
         <About />

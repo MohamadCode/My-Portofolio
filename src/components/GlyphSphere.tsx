@@ -74,6 +74,18 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
     const arabicFamily = cs.getPropertyValue("--font-plex-arabic").trim() || "sans-serif";
     const monoFamily = cs.getPropertyValue("--font-jetbrains").trim() || "monospace";
 
+    // Glyph colours follow the theme.
+    let glyphRgb = "242 241 238";
+    let hotRgb = "242 181 68";
+    const readColors = () => {
+      const st = getComputedStyle(document.documentElement);
+      glyphRgb = st.getPropertyValue("--glyph-rgb").trim() || glyphRgb;
+      hotRgb = st.getPropertyValue("--glyph-hot-rgb").trim() || hotRgb;
+      if (reduced) raf = requestAnimationFrame(draw);
+    };
+    const themeObs = new MutationObserver(readColors);
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
     let raf = 0;
     let visible = true;
     let last = performance.now();
@@ -123,9 +135,9 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
         if (p.hot > 0) p.hot = Math.max(0, p.hot - dt * 0.9);
         const a = 0.08 + depth * 0.62;
         if (p.hot > 0.02) {
-          ctx.fillStyle = `rgba(242,181,68,${Math.min(1, a + p.hot * 0.5)})`;
+          ctx.fillStyle = `rgb(${hotRgb} / ${Math.min(1, a + p.hot * 0.5)})`;
         } else {
-          ctx.fillStyle = `rgba(242,241,238,${a * 0.75})`;
+          ctx.fillStyle = `rgb(${glyphRgb} / ${a * 0.75})`;
         }
         ctx.font = `${p.ar ? 500 : 400} ${size.toFixed(1)}px ${p.ar ? arabicFamily : monoFamily}`;
         ctx.fillText(p.g, sx, sy);
@@ -153,9 +165,11 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
     };
     document.addEventListener("visibilitychange", onVis);
 
+    readColors();
     raf = requestAnimationFrame(draw);
 
     return () => {
+      themeObs.disconnect();
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
