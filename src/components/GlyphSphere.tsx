@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+// A slowly turning sphere of characters: Arabic letters mixed with
+// Latin and code symbols. Every so often a few glyphs swap script,
+// a quiet nod to "AI that speaks Arabic". Pointer tilts the sphere.
+const ARABIC = "ابتثجحخدذرزسشصضطظعغفقكلمنهوي".split("");
+const LATIN = "abcdefghijklmnopqrstuvwxyz{}<>/=;01".split("");
+
+type P = { x: number; y: number; z: number; g: string; ar: boolean; hot: number };
+
+export function GlyphSphere({ className = "" }: { className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const small = window.matchMedia("(max-width: 767px)").matches;
+    const N = small ? 340 : 620;
+
+    // Fibonacci sphere for an even spread
+    const pts: P[] = [];
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(1 - y * y);
+      const t = golden * i;
+      const ar = Math.random() < 0.5;
+      pts.push({
+        x: Math.cos(t) * r,
+        y,
+        z: Math.sin(t) * r,
+        ar,
+        g: ar ? ARABIC[(Math.random() * ARABIC.length) | 0] : LATIN[(Math.random() * LATIN.length) | 0],
+        hot: 0,
+      });
+    }
+
+    let w = 0;
+    let h = 0;
+    let dpr = 1;
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = rect.width;
+      h = rect.height;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+
+    let rotY = 0;
+    let tiltX = -0.25;
+    let targetTiltX = -0.25;
+    let targetTiltY = 0;
+    let tiltY = 0;
+    const onMove = (e: PointerEvent) => {
+      targetTiltY = (e.clientX / window.innerWidth - 0.5) * 0.9;
+      targetTiltX = -0.25 + (e.clientY / window.innerHeight - 0.5) * 0.6;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+
+    // Canvas can't resolve CSS variables in ctx.font, so read the real
+    // family names once.
+    const cs = getComputedStyle(document.documentElement);
+    const arabicFamily = cs.getPropertyValue("--font-plex-arabic").trim() || "sans-serif";
+    const monoFamily = cs.getPropertyValue("--font-jetbrains").trim() || "monospace";
+
+    let raf = 0;
+    let visible = true;
+    let last = performance.now();
+    let swapClock = 0;
+
+    const draw = (now: number) => {
+      const dt = Math.min(64, now - last) / 1000;
+      last = now;
+      rotY += dt * 0.12;
+      tiltX += (targetTiltX - tiltX) * 0.04;
+      tiltY += (targetTiltY - tiltY) * 0.04;
+
+      swapClock += dt;
+      if (swapClock > 0.12) {
+        swapClock = 0;
+        for (let k = 0; k < 3; k++) {
+          const p = pts[(Math.random() * N) | 0];
+          p.ar = !p.ar;
+          p.g = p.ar ? ARABIC[(Math.random() * ARABIC.length) | 0] : LATIN[(Math.random() * LATIN.length) | 0];
+          p.hot = 1;
+        }
+      }
+
+      ctx.clearRect(0, 0, w, h);
+      const R = Math.min(w, h) * 0.42;
+      const cx = w / 2;
+      const cy = h / 2;
+      const ry = rotY + tiltY;
+      const cosY = Math.cos(ry);
+      const sinY = Math.sin(ry);
+      const cosX = Math.cos(tiltX);
+      const sinX = Math.sin(tiltX);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i < N; i++) {
+        const p = pts[i];
+        const x1 = p.x * cosY - p.z * sinY;
+        const z1 = p.x * sinY + p.z * cosY;
+        const y2 = p.y * cosX - z1 * sinX;
+        const z2 = p.y * sinX + z1 * cosX;
+        const depth = (z2 + 1) / 2; // 0 back, 1 front
+        const persp = 0.75 + depth * 0.45;
+        const sx = cx + x1 * R * persp;
+        const sy = cy + y2 * R * persp;
+        const size = (7 + depth * 9) * (small ? 0.85 : 1);
+        if (p.hot > 0) p.hot = Math.max(0, p.hot - dt * 0.9);
+        const a = 0.08 + depth * 0.62;
+        if (p.hot > 0.02) {
+          ctx.fillStyle = `rgba(242,181,68,${Math.min(1, a + p.hot * 0.5)})`;
+        } else {
+          ctx.fillStyle = `rgba(242,241,238,${a * 0.75})`;
+        }
+        ctx.font = `${p.ar ? 500 : 400} ${size.toFixed(1)}px ${p.ar ? arabicFamily : monoFamily}`;
+        ctx.fillText(p.g, sx, sy);
+      }
+
+      if (!reduced && visible) raf = requestAnimationFrame(draw);
+    };
+
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !reduced) {
+        cancelAnimationFrame(raf);
+        last = performance.now();
+        raf = requestAnimationFrame(draw);
+      }
+    });
+    io.observe(canvas);
+
+    const onVis = () => {
+      if (document.hidden) cancelAnimationFrame(raf);
+      else if (visible && !reduced) {
+        last = performance.now();
+        raf = requestAnimationFrame(draw);
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+
+    raf = requestAnimationFrame(draw);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      io.disconnect();
+      window.removeEventListener("pointermove", onMove);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
+
+  return <canvas ref={ref} aria-hidden className={`block h-full w-full ${className}`} />;
+}
