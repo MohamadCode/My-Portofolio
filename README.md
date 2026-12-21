@@ -26,3 +26,5 @@ Open http://localhost:3000.
 
 - The projects section pins and slides sideways on screens at least 1024px wide and 760px tall. Smaller screens get stacked cards that slide in.
 - Everything respects `prefers-reduced-motion`, and the page reads fine with JavaScript off.
+- Light and dark themes: the toggle in the nav saves the choice; first visits follow the system setting.
+- Project screenshots in `public/projects/` come from each project's own repo (`docs/screenshots`).

@@ -34,7 +34,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#09090a",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#09090a" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f3ee" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -45,11 +48,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plex.variable} ${plexArabic.variable} ${jetbrains.variable} overflow-x-clip antialiased`}
     >
       <head>
-        {/* Marks JS as available before first paint so reveal targets
-            start hidden instead of flashing. */}
+        {/* Before first paint: mark JS as available (so reveal targets
+            start hidden) and apply the saved or system theme. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: "document.documentElement.classList.add('js')",
+            __html:
+              "(function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.dataset.theme=t}catch(e){d.dataset.theme='dark'}})()",
           }}
         />
       </head>

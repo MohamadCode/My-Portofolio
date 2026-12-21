@@ -31,12 +31,8 @@ export function Cursor() {
       rx(e.clientX);
       ry(e.clientY);
       const hot = (e.target as Element | null)?.closest("a, button, [data-cursor]");
-      gsap.to(r, {
-        scale: hot ? 1.9 : 1,
-        borderColor: hot ? "rgba(242,181,68,0.9)" : "rgba(255,255,255,0.35)",
-        duration: 0.3,
-        overwrite: "auto",
-      });
+      r.classList.toggle("is-hot", !!hot);
+      gsap.to(r, { scale: hot ? 1.9 : 1, duration: 0.3, overwrite: "auto" });
       gsap.to(d, { scale: hot ? 0 : 1, duration: 0.2, overwrite: "auto" });
     };
     const leave = () => gsap.to([d, r], { opacity: 0, duration: 0.2 });
@@ -55,7 +51,7 @@ export function Cursor() {
       <div
         ref={ring}
         aria-hidden
-        className="pointer-events-none fixed left-0 top-0 z-[90] hidden size-9 opacity-0 rounded-full border border-white/35 [@media(pointer:fine)]:block"
+        className="pointer-events-none fixed left-0 top-0 z-[90] cursor-ring hidden size-9 opacity-0 rounded-full border [@media(pointer:fine)]:block"
       />
       <div
         ref={dot}

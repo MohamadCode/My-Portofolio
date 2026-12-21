@@ -57,8 +57,13 @@ export type Project = {
   team: string;
   demo: Link;
   repo: Link;
-  hue: number; // drives the card's generated visual
+  hue: number; // drives the card's tint and generated visual
+  // Screenshots from the project's own repo (docs/screenshots), saved in
+  // public/projects/<slug>/. Projects without any show a generated visual.
+  screenshots?: Screenshot[];
 };
+
+export type Screenshot = { src: string; label: string; alt: string; width: number; height: number };
 
 export const projects: Project[] = [
   {
@@ -86,6 +91,12 @@ export const projects: Project[] = [
     demo: { label: "Live demo", href: "https://murshid-rose.vercel.app" },
     repo: { label: "Repo", href: "https://github.com/MohamadCode/murshid" },
     hue: 150,
+    screenshots: [
+      { src: "/projects/murshid/landing.webp", label: "Landing", alt: "Murshid landing page in Arabic, with the services listed below the headline", width: 1440, height: 900 },
+      { src: "/projects/murshid/dashboard.webp", label: "Student dashboard", alt: "Murshid student dashboard showing GPA, completed hours, career readiness and upcoming dates", width: 1440, height: 900 },
+      { src: "/projects/murshid/advising.webp", label: "Advising", alt: "Murshid academic advising page with the risk indicator, suggested courses and a GPA calculator", width: 1440, height: 900 },
+      { src: "/projects/murshid/advisor.webp", label: "Advisor view", alt: "Murshid advisor workspace listing students ranked by early-warning risk", width: 1440, height: 900 },
+    ],
   },
   {
     slug: "explore-saudi",
@@ -116,6 +127,12 @@ export const projects: Project[] = [
     demo: { label: "Live demo", href: "https://explore-ksa-seven.vercel.app" },
     repo: { label: "Repo", href: "https://github.com/MohamadCode/explore-ksa" },
     hue: 32,
+    screenshots: [
+      { src: "/projects/explore-saudi/home.webp", label: "City page", alt: "Explore Saudi Riyadh page with a free-text box to describe a trip", width: 1280, height: 800 },
+      { src: "/projects/explore-saudi/plan.webp", label: "Trip plan", alt: "Explore Saudi day-by-day Riyadh plan with a budget breakdown and a route map", width: 1280, height: 800 },
+      { src: "/projects/explore-saudi/places.webp", label: "Places", alt: "Explore Saudi list of places to visit in Riyadh beside a map", width: 1280, height: 800 },
+      { src: "/projects/explore-saudi/stay.webp", label: "Stay", alt: "Explore Saudi hotel list for Riyadh with booking and price comparison links", width: 1280, height: 800 },
+    ],
   },
   {
     slug: "mraqib",
