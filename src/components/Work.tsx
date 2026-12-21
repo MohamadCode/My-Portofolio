@@ -1,9 +1,8 @@
 "use client";
 
-import { Fragment, useRef } from "react";
+import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { profile, projects, type Project, type Link } from "@/content/profile";
-import { ProjectArt } from "./ProjectArt";
 import { Screens } from "./Screens";
 
 function LinkPill({ link, primary }: { link: Link; primary?: boolean }) {
@@ -41,7 +40,7 @@ function ProjectCard({ p, index, total }: { p: Project; index: number; total: nu
     <article
       data-card
       style={{ ["--hue" as string]: p.hue }}
-      className="hue-scope group relative flex w-full shrink-0 flex-col overflow-hidden rounded-[28px] border border-line bg-surface pin:h-[min(calc(100svh-200px),760px)] pin:w-[min(1120px,84vw)] lg:flex-row"
+      className="hue-scope group relative flex w-full shrink-0 flex-col overflow-hidden rounded-[28px] border border-line bg-surface pin:h-[min(calc(100svh-200px),760px)] pin:w-[min(1200px,86vw)]"
       aria-labelledby={`${p.slug}-title`}
     >
       {/* hue wash */}
@@ -51,8 +50,9 @@ function ProjectCard({ p, index, total }: { p: Project; index: number; total: nu
         style={{ background: "radial-gradient(circle, var(--hue-wash), transparent 65%)" }}
       />
 
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       {/* left: story */}
-      <div className="relative flex flex-col p-6 sm:p-9 lg:w-[52%] lg:p-10">
+      <div className="relative flex flex-col p-6 sm:p-9 lg:w-[52%] lg:p-10 pin:py-8">
         <div className="flex items-center justify-between gap-4">
           <span className="font-mono text-6xl font-extrabold leading-none tracking-tighter text-fg/10 sm:text-7xl">
             0{index + 1}
@@ -100,18 +100,9 @@ function ProjectCard({ p, index, total }: { p: Project; index: number; total: nu
       </div>
 
       {/* right: how it works */}
-      <div className="relative flex flex-col border-t border-line bg-surface-2/60 p-6 sm:p-9 lg:w-[48%] lg:border-l lg:border-t-0 lg:p-10">
-        <div data-art className="relative -mx-2 aspect-[5/3] max-h-[200px] w-[calc(100%+1rem)] overflow-hidden rounded-2xl border border-line bg-[#0b0b0d] pin:max-h-[30%]">
-          <ProjectArt slug={p.slug} />
-          {p.arabicName && (
-            <span lang="ar" aria-hidden className="absolute bottom-2 right-3 font-arabic text-xs text-white/30">
-              {p.arabicName}
-            </span>
-          )}
-        </div>
-
+      <div className="relative flex flex-col border-t border-line bg-surface-2/60 p-6 sm:p-9 lg:w-[48%] lg:border-l lg:border-t-0 lg:p-10 pin:py-8">
         {p.ai && (
-          <div className="mt-6">
+          <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: "var(--hue-fg)" }}>
               How the AI is used
             </p>
@@ -135,7 +126,7 @@ function ProjectCard({ p, index, total }: { p: Project; index: number; total: nu
           </ul>
         )}
 
-        <ul className="mt-auto flex flex-wrap gap-1.5 pt-6" aria-label="Tech stack">
+        <ul className="mt-6 flex flex-wrap gap-1.5" aria-label="Tech stack">
           {p.stack.map((s) => (
             <li key={s} className="rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-muted">
               {s}
@@ -143,31 +134,18 @@ function ProjectCard({ p, index, total }: { p: Project; index: number; total: nu
           ))}
         </ul>
       </div>
+      </div>
+
+      {p.screenshots?.length ? (
+        <div className="relative border-t border-line px-6 py-5 sm:px-9 lg:px-10">
+          <Screens shots={p.screenshots} name={p.name} />
+        </div>
+      ) : null}
 
       <span className="sr-only">
         Project {index + 1} of {total}
       </span>
     </article>
-  );
-}
-
-function ScreensSlide({ p }: { p: Project }) {
-  if (!p.screenshots?.length) return null;
-  return (
-    <section
-      data-card
-      aria-label={`${p.name} screenshots`}
-      style={{ ["--hue" as string]: p.hue }}
-      className="hue-scope screens-slide relative flex w-full shrink-0 flex-col overflow-hidden rounded-[28px] border border-line bg-surface p-5 sm:p-6 pin:h-[min(calc(100svh-200px),760px)]"
-    >
-      <div className="mb-4 flex items-baseline justify-between gap-4">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-          <span style={{ color: "var(--hue-fg)" }}>{p.name}</span> / Screenshots
-        </p>
-        <p className="hidden font-mono text-[10px] text-muted sm:block">From the project repo</p>
-      </div>
-      <Screens shots={p.screenshots} name={p.name} />
-    </section>
   );
 }
 
@@ -232,18 +210,6 @@ export function Work() {
               },
             },
           );
-          const art = card.querySelector("[data-art] svg");
-          if (art) {
-            gsap.fromTo(
-              art,
-              { xPercent: 12 },
-              {
-                xPercent: -12,
-                ease: "none",
-                scrollTrigger: { trigger: card, containerAnimation: slide, start: "left right", end: "right left", scrub: true },
-              },
-            );
-          }
         });
       });
 
@@ -296,10 +262,7 @@ export function Work() {
           className="mx-auto mt-12 flex max-w-[1400px] flex-col gap-6 px-5 md:px-10 pin:mx-0 pin:mt-0 pin:w-max pin:max-w-none pin:flex-row pin:gap-10 pin:pl-[max(2.5rem,calc((100vw-1400px)/2+2.5rem))] pin:pr-[8vw]"
         >
           {projects.map((p, i) => (
-            <Fragment key={p.slug}>
-              <ProjectCard p={p} index={i} total={projects.length} />
-              <ScreensSlide p={p} />
-            </Fragment>
+            <ProjectCard key={p.slug} p={p} index={i} total={projects.length} />
           ))}
 
           <a

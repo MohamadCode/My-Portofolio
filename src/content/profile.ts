@@ -59,7 +59,7 @@ export type Project = {
   repo: Link;
   hue: number; // drives the card's tint and generated visual
   // Screenshots from the project's own repo (docs/screenshots), saved in
-  // public/projects/<slug>/. Projects without any show a generated visual.
+  // public/projects/<slug>/.
   screenshots?: Screenshot[];
 };
 
@@ -96,6 +96,8 @@ export const projects: Project[] = [
       { src: "/projects/murshid/dashboard.webp", label: "Student dashboard", alt: "Murshid student dashboard showing GPA, completed hours, career readiness and upcoming dates", width: 1440, height: 900 },
       { src: "/projects/murshid/advising.webp", label: "Advising", alt: "Murshid academic advising page with the risk indicator, suggested courses and a GPA calculator", width: 1440, height: 900 },
       { src: "/projects/murshid/advisor.webp", label: "Advisor view", alt: "Murshid advisor workspace listing students ranked by early-warning risk", width: 1440, height: 900 },
+      { src: "/projects/murshid/admin.webp", label: "Admin", alt: "Murshid admin dashboard with platform usage numbers and the spread of student risk levels", width: 1440, height: 900 },
+      { src: "/projects/murshid/partners.webp", label: "Employers", alt: "Murshid employer portal with posted internships and applicants ranked by match score", width: 1440, height: 900 },
     ],
   },
   {
@@ -130,8 +132,10 @@ export const projects: Project[] = [
     screenshots: [
       { src: "/projects/explore-saudi/home.webp", label: "City page", alt: "Explore Saudi Riyadh page with a free-text box to describe a trip", width: 1280, height: 800 },
       { src: "/projects/explore-saudi/plan.webp", label: "Trip plan", alt: "Explore Saudi day-by-day Riyadh plan with a budget breakdown and a route map", width: 1280, height: 800 },
+      { src: "/projects/explore-saudi/plan-budget.webp", label: "Budget", alt: "Explore Saudi plan for 2 people in Riyadh, costed at SAR 1,655 against a SAR 3,000 budget", width: 1280, height: 800 },
       { src: "/projects/explore-saudi/places.webp", label: "Places", alt: "Explore Saudi list of places to visit in Riyadh beside a map", width: 1280, height: 800 },
       { src: "/projects/explore-saudi/stay.webp", label: "Stay", alt: "Explore Saudi hotel list for Riyadh with booking and price comparison links", width: 1280, height: 800 },
+      { src: "/projects/explore-saudi/food.webp", label: "Food", alt: "Explore Saudi list of restaurants and cafés in Jeddah with prices per person and a map", width: 1280, height: 800 },
     ],
   },
   {

@@ -4,39 +4,64 @@ import { useRef } from "react";
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { profile } from "@/content/profile";
 
-// The main tools, set around a turning cylinder. Scrolling spins it
-// faster; hovering stops it.
+// The main tools, set around a turning cylinder. It drifts on its own;
+// pointing at its left or right side turns it that way, faster the
+// further out you point. Scrolling gives it a push too.
 const ITEMS = [...profile.headlineStack, "Claude API", "Tailwind CSS", "Flask", "SQLite"];
 
 export function StackDrum() {
   const root = useRef<HTMLElement>(null);
   const ring = useRef<HTMLUListElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      if (prefersReducedMotion() || !ring.current) return;
-      const spin = gsap.to(ring.current, { rotationY: "-=360", duration: 36, ease: "none", repeat: -1 });
+      if (prefersReducedMotion() || !ring.current || !stage.current) return;
+      const setRot = gsap.quickSetter(ring.current, "rotationY", "deg");
+      const IDLE = -10; // degrees per second when left alone
+      const MAX = 120; // fastest turn while steering
 
-      let boost = 1;
+      let angle = 0;
+      let speed = IDLE;
+      let target = IDLE;
+      let kick = 0; // extra speed from scrolling
+
       ScrollTrigger.create({
         trigger: root.current,
         start: "top bottom",
         end: "bottom top",
         onUpdate(self) {
-          boost = 1 + Math.min(6, Math.abs(self.getVelocity()) / 300);
-          gsap.to(spin, { timeScale: boost, duration: 0.2, overwrite: true });
-          gsap.to(spin, { timeScale: 1, duration: 1.2, delay: 0.2, ease: "power2.out" });
+          kick = Math.max(-60, Math.min(60, self.getVelocity() / -25));
         },
       });
 
-      const el = root.current!;
-      const stop = () => gsap.to(spin, { timeScale: 0, duration: 0.6, overwrite: true });
-      const go = () => gsap.to(spin, { timeScale: 1, duration: 0.8, overwrite: true });
-      el.addEventListener("pointerenter", stop);
-      el.addEventListener("pointerleave", go);
+      const el = stage.current;
+      const onMove = (e: PointerEvent) => {
+        const r = el.getBoundingClientRect();
+        // -1 at the left edge, 1 at the right. A small dead zone in the
+        // middle lets the front item settle so it can be read.
+        const t = ((e.clientX - r.left) / r.width) * 2 - 1;
+        const dead = 0.12;
+        const m = Math.abs(t) < dead ? 0 : (Math.abs(t) - dead) / (1 - dead);
+        target = Math.sign(t) * m * m * MAX;
+      };
+      const onLeave = () => (target = IDLE);
+      el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerleave", onLeave);
+
+      const tick = (_t: number, deltaMs: number) => {
+        const dt = Math.min(64, deltaMs) / 1000;
+        speed += (target - speed) * Math.min(1, dt * 3);
+        kick *= Math.exp(-dt * 2.5);
+        angle += (speed + kick) * dt;
+        setRot(angle);
+      };
+      gsap.ticker.add(tick);
+
       return () => {
-        el.removeEventListener("pointerenter", stop);
-        el.removeEventListener("pointerleave", go);
+        gsap.ticker.remove(tick);
+        el.removeEventListener("pointermove", onMove);
+        el.removeEventListener("pointerleave", onLeave);
       };
     },
     { scope: root },
@@ -51,9 +76,10 @@ export function StackDrum() {
             <span className="text-accent">●</span> Daily stack
           </p>
           <p className="mt-2 text-sm text-fg-soft">The tools behind most of what I build.</p>
+          <p aria-hidden className="mt-3 hidden font-mono text-[10px] uppercase tracking-[0.2em] text-muted [@media(hover:hover)]:md:block">← Point left or right →</p>
         </div>
 
-        <div className="drum relative h-48 w-full md:flex-1 [--n:10] [--r:250px] [--w:150px] md:h-60 md:[--r:360px] md:[--w:210px]">
+        <div ref={stage} className="drum relative h-48 w-full md:flex-1 [--n:10] [--r:250px] [--w:150px] md:h-60 md:[--r:360px] md:[--w:210px]">
           <div aria-hidden className="absolute left-1/2 top-1/2 h-24 w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/10 blur-3xl" />
           <div className="absolute left-1/2 top-[34%] [transform:rotateX(-8deg)] [transform-style:preserve-3d] md:top-[30%]">
             <ul ref={ring} className="drum-ring relative">

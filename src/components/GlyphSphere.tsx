@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 // A slowly turning sphere of characters: Arabic letters mixed with
 // Latin and code symbols. Every so often a few glyphs swap script,
 // a quiet nod to "AI that speaks Arabic". Pointer tilts the sphere.
+// Hovering over it pushes the glyphs away from the cursor and lights
+// them up, and moving across it spins the sphere in that direction.
 const ARABIC = "ابتثجحخدذرزسشصضطظعغفقكلمنهوي".split("");
 const LATIN = "abcdefghijklmnopqrstuvwxyz{}<>/=;01".split("");
 
@@ -62,11 +64,44 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
     let targetTiltX = -0.25;
     let targetTiltY = 0;
     let tiltY = 0;
+    // Pointer in canvas space, whether it is over the sphere, and the
+    // spin it has picked up from being swept across.
+    let mx = -9999;
+    let my = -9999;
+    let over = false;
+    let hover = 0; // eased 0..1
+    let spin = 0; // extra radians per second around Y
+    let lift = 0; // extra radians per second around X
+    let tiltOff = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let haveLast = false;
     const onMove = (e: PointerEvent) => {
       targetTiltY = (e.clientX / window.innerWidth - 0.5) * 0.9;
       targetTiltX = -0.25 + (e.clientY / window.innerHeight - 0.5) * 0.6;
+
+      const rect = canvas.getBoundingClientRect();
+      mx = e.clientX - rect.left;
+      my = e.clientY - rect.top;
+      const R = Math.min(rect.width, rect.height) * 0.42;
+      over = Math.hypot(mx - rect.width / 2, my - rect.height / 2) < R * 1.1;
+
+      if (haveLast && over) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        spin = Math.max(-6, Math.min(6, spin + dx * 0.012));
+        lift = Math.max(-3, Math.min(3, lift + dy * 0.006));
+      }
+      lastX = e.clientX;
+      lastY = e.clientY;
+      haveLast = true;
+    };
+    const onLeave = () => {
+      over = false;
+      haveLast = false;
     };
     window.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
 
     // Canvas can't resolve CSS variables in ctx.font, so read the real
     // family names once.
@@ -94,8 +129,15 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
     const draw = (now: number) => {
       const dt = Math.min(64, now - last) / 1000;
       last = now;
-      rotY += dt * 0.12;
-      tiltX += (targetTiltX - tiltX) * 0.04;
+      // Sweeping across the sphere throws it into a spin that slowly
+      // settles back to the idle turn.
+      const settle = Math.exp(-dt * 1.6);
+      spin *= settle;
+      lift *= settle;
+      rotY += dt * (0.12 + spin);
+      tiltOff = Math.max(-0.9, Math.min(0.9, (tiltOff + lift * dt) * Math.exp(-dt * 0.8)));
+      hover += ((over ? 1 : 0) - hover) * Math.min(1, dt * 6);
+      tiltX += (targetTiltX + tiltOff - tiltX) * 0.04;
       tiltY += (targetTiltY - tiltY) * 0.04;
 
       swapClock += dt;
@@ -110,7 +152,8 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
       }
 
       ctx.clearRect(0, 0, w, h);
-      const R = Math.min(w, h) * 0.42;
+      const R = Math.min(w, h) * 0.42 * (1 + hover * 0.04);
+      const reach = Math.min(w, h) * 0.22; // radius of the cursor's push
       const cx = w / 2;
       const cy = h / 2;
       const ry = rotY + tiltY;
@@ -129,13 +172,31 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
         const z2 = p.y * sinX + z1 * cosX;
         const depth = (z2 + 1) / 2; // 0 back, 1 front
         const persp = 0.75 + depth * 0.45;
-        const sx = cx + x1 * R * persp;
-        const sy = cy + y2 * R * persp;
-        const size = (7 + depth * 9) * (small ? 0.85 : 1);
+        let sx = cx + x1 * R * persp;
+        let sy = cy + y2 * R * persp;
+        let size = (7 + depth * 9) * (small ? 0.85 : 1);
+
+        // Front glyphs near the cursor are pushed outward and glow.
+        let near = 0;
+        if (hover > 0.01 && depth > 0.35) {
+          const ddx = sx - mx;
+          const ddy = sy - my;
+          const d = Math.hypot(ddx, ddy);
+          if (d < reach) {
+            near = (1 - d / reach) ** 2 * hover * depth;
+            const push = near * reach * 0.45;
+            const inv = d > 0.5 ? 1 / d : 0;
+            sx += ddx * inv * push;
+            sy += ddy * inv * push;
+            size *= 1 + near * 0.7;
+          }
+        }
+
         if (p.hot > 0) p.hot = Math.max(0, p.hot - dt * 0.9);
         const a = 0.08 + depth * 0.62;
-        if (p.hot > 0.02) {
-          ctx.fillStyle = `rgb(${hotRgb} / ${Math.min(1, a + p.hot * 0.5)})`;
+        const heat = Math.max(p.hot, near * 1.4);
+        if (heat > 0.02) {
+          ctx.fillStyle = `rgb(${hotRgb} / ${Math.min(1, a + heat * 0.5)})`;
         } else {
           ctx.fillStyle = `rgb(${glyphRgb} / ${a * 0.75})`;
         }
@@ -174,6 +235,7 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
       ro.disconnect();
       io.disconnect();
       window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
