@@ -6,7 +6,8 @@ import { profile } from "@/content/profile";
 
 // The main tools, set around a turning cylinder. It drifts on its own;
 // pointing at its left or right side turns it that way, faster the
-// further out you point. Scrolling gives it a push too.
+// further out you point. Scrolling gives it a push too. With reduced
+// motion it holds still and only moves while you point at it.
 const ITEMS = [...profile.headlineStack, "Claude API", "Tailwind CSS", "Flask", "SQLite"];
 
 export function StackDrum() {
@@ -16,10 +17,11 @@ export function StackDrum() {
 
   useGSAP(
     () => {
-      if (prefersReducedMotion() || !ring.current || !stage.current) return;
+      if (!ring.current || !stage.current) return;
+      const calm = prefersReducedMotion();
       const setRot = gsap.quickSetter(ring.current, "rotationY", "deg");
-      const IDLE = -10; // degrees per second when left alone
-      const MAX = 120; // fastest turn while steering
+      const IDLE = calm ? 0 : -10; // degrees per second when left alone
+      const MAX = calm ? 60 : 120; // fastest turn while steering
 
       let angle = 0;
       let speed = IDLE;
@@ -31,6 +33,7 @@ export function StackDrum() {
         start: "top bottom",
         end: "bottom top",
         onUpdate(self) {
+          if (calm) return;
           kick = Math.max(-60, Math.min(60, self.getVelocity() / -25));
         },
       });

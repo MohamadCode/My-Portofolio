@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 // a quiet nod to "AI that speaks Arabic". Pointer tilts the sphere.
 // Hovering over it pushes the glyphs away from the cursor and lights
 // them up, and moving across it spins the sphere in that direction.
+// With reduced motion it stays still until you point at it.
 const ARABIC = "ابتثجحخدذرزسشصضطظعغفقكلمنهوي".split("");
 const LATIN = "abcdefghijklmnopqrstuvwxyz{}<>/=;01".split("");
 
@@ -77,8 +78,10 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
     let lastY = 0;
     let haveLast = false;
     const onMove = (e: PointerEvent) => {
-      targetTiltY = (e.clientX / window.innerWidth - 0.5) * 0.9;
-      targetTiltX = -0.25 + (e.clientY / window.innerHeight - 0.5) * 0.6;
+      if (!reduced) {
+        targetTiltY = (e.clientX / window.innerWidth - 0.5) * 0.9;
+        targetTiltX = -0.25 + (e.clientY / window.innerHeight - 0.5) * 0.6;
+      }
 
       const rect = canvas.getBoundingClientRect();
       mx = e.clientX - rect.left;
@@ -95,6 +98,7 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
       lastX = e.clientX;
       lastY = e.clientY;
       haveLast = true;
+      if (over) start();
     };
     const onLeave = () => {
       over = false;
@@ -116,12 +120,13 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
       const st = getComputedStyle(document.documentElement);
       glyphRgb = st.getPropertyValue("--glyph-rgb").trim() || glyphRgb;
       hotRgb = st.getPropertyValue("--glyph-hot-rgb").trim() || hotRgb;
-      if (reduced) raf = requestAnimationFrame(draw);
+      if (reduced) start();
     };
     const themeObs = new MutationObserver(readColors);
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     let raf = 0;
+    let running = false;
     let visible = true;
     let last = performance.now();
     let swapClock = 0;
@@ -131,17 +136,17 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
       last = now;
       // Sweeping across the sphere throws it into a spin that slowly
       // settles back to the idle turn.
-      const settle = Math.exp(-dt * 1.6);
+      const settle = Math.exp(-dt * (reduced ? 3 : 1.6));
       spin *= settle;
       lift *= settle;
-      rotY += dt * (0.12 + spin);
+      rotY += dt * ((reduced ? 0 : 0.12) + spin);
       tiltOff = Math.max(-0.9, Math.min(0.9, (tiltOff + lift * dt) * Math.exp(-dt * 0.8)));
       hover += ((over ? 1 : 0) - hover) * Math.min(1, dt * 6);
       tiltX += (targetTiltX + tiltOff - tiltX) * 0.04;
       tiltY += (targetTiltY - tiltY) * 0.04;
 
       swapClock += dt;
-      if (swapClock > 0.12) {
+      if (!reduced && swapClock > 0.12) {
         swapClock = 0;
         for (let k = 0; k < 3; k++) {
           const p = pts[(Math.random() * N) | 0];
@@ -204,30 +209,35 @@ export function GlyphSphere({ className = "" }: { className?: string }) {
         ctx.fillText(p.g, sx, sy);
       }
 
-      if (!reduced && visible) raf = requestAnimationFrame(draw);
+      // With reduced motion, stop drawing once the sphere has settled.
+      const busy = !reduced || over || hover > 0.005 || Math.abs(spin) > 0.002 || Math.abs(tiltOff) > 0.002 || Math.abs(targetTiltX + tiltOff - tiltX) > 0.002;
+      if (visible && !document.hidden && busy) raf = requestAnimationFrame(draw);
+      else running = false;
     };
+
+    function start() {
+      if (running || !visible || document.hidden) return;
+      running = true;
+      last = performance.now();
+      raf = requestAnimationFrame(draw);
+    }
 
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (visible && !reduced) {
-        cancelAnimationFrame(raf);
-        last = performance.now();
-        raf = requestAnimationFrame(draw);
-      }
+      if (visible) start();
     });
     io.observe(canvas);
 
     const onVis = () => {
-      if (document.hidden) cancelAnimationFrame(raf);
-      else if (visible && !reduced) {
-        last = performance.now();
-        raf = requestAnimationFrame(draw);
-      }
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        running = false;
+      } else start();
     };
     document.addEventListener("visibilitychange", onVis);
 
     readColors();
-    raf = requestAnimationFrame(draw);
+    start();
 
     return () => {
       themeObs.disconnect();
