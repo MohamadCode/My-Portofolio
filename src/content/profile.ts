@@ -38,8 +38,7 @@ export const education = {
   school: "Prince Musaid bin Abdulrahman University (PMAU)",
   formerly: "Formerly Saudi Electronic University (SEU). Older certificates say SEU.",
   status: "Final-year student",
-  // TODO(Mohammed): fill in month and year.
-  expectedGraduation: "[month year]",
+  expectedGraduation: "July 2027",
 };
 
 export type Project = {
@@ -107,7 +106,7 @@ export const projects: Project[] = [
     tagline: "Bilingual AI trip planner",
     what: "Turns a free-text request in Arabic (including Saudi dialect) or English into a costed, day-by-day itinerary for 8 Saudi cities, within the traveller's budget. It plans 1 to 7 days for 1 to 12 travellers.",
     ai: "Claude Haiku 4.5 fills a strict, range-checked schema through tool use. A deterministic planner builds and prices the plan. Claude's reply is shown only if every place and number matches the plan. A rule-based fallback runs when the AI is unavailable.",
-    role: "Front-end and back-end features, the interactive maps (Arabic/English vector maps, light and dark themes, 3D view, \"Play the day\" route tour) and the hotel price comparison. I also wrote report chapters 4 to 6 and the full UML set.",
+    role: "Front-end and back-end features, the AI integration and its reply check, the automated tests, the interactive maps (Arabic/English vector maps, light and dark themes, 3D view, \"Play the day\" route tour) and the hotel price comparison. I also wrote report chapters 4 to 6 and the full UML set.",
     facts: [
       "193 of 248 hotels link directly to Booking.com or Expedia",
       "Live prices via Google Hotels",
@@ -145,7 +144,7 @@ export const projects: Project[] = [
     tagline: "AI academic advisor, ITU AI hackathon",
     what: "An AI-powered academic advisor platform based on the ITU-T Y.3172 standard. The idea later grew into Murshid.",
     role: "Chatbot and dashboard UI, the proactive alert engine, and the system architecture diagram.",
-    stack: ["[stack]"],
+    stack: [],
     team: "Team of 4.",
     // TODO(Mohammed): add the demo and repo links.
     demo: { label: "Live demo", href: null },
