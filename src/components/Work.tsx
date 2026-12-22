@@ -6,16 +6,7 @@ import { profile, projects, type Project, type Link } from "@/content/profile";
 import { Screens } from "./Screens";
 
 function LinkPill({ link, primary }: { link: Link; primary?: boolean }) {
-  if (!link.href) {
-    return (
-      <span
-        title="Link not added yet"
-        className="inline-flex items-center gap-2 rounded-full border border-dashed border-line-strong px-5 py-3 font-mono text-xs text-muted"
-      >
-        [{link.label.toLowerCase()} link]
-      </span>
-    );
-  }
+  if (!link.href) return null;
   return (
     <a
       href={link.href}
@@ -92,10 +83,12 @@ function ProjectCard({ p, index, total }: { p: Project; index: number; total: nu
 
         <div className="mt-auto pt-6">
           <p className="text-xs leading-relaxed text-muted">{p.team}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <LinkPill link={p.demo} primary />
-            <LinkPill link={p.repo} />
-          </div>
+          {(p.demo.href || p.repo.href) && (
+            <div className="mt-5 flex flex-wrap gap-3">
+              <LinkPill link={p.demo} primary />
+              <LinkPill link={p.repo} />
+            </div>
+          )}
         </div>
       </div>
 
@@ -126,13 +119,15 @@ function ProjectCard({ p, index, total }: { p: Project; index: number; total: nu
           </ul>
         )}
 
-        <ul className="mt-6 flex flex-wrap gap-1.5" aria-label="Tech stack">
-          {p.stack.map((s) => (
-            <li key={s} className="rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-muted">
-              {s}
-            </li>
-          ))}
-        </ul>
+        {p.stack.length > 0 && (
+          <ul className="mt-6 flex flex-wrap gap-1.5" aria-label="Tech stack">
+            {p.stack.map((s) => (
+              <li key={s} className="rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-muted">
+                {s}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       </div>
 
